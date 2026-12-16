@@ -13,6 +13,11 @@ including authentication boundaries, sequencing, errors and deployment order.
 
 - `GET /health` - unauthenticated health check
 - `POST /v1/benefit-checks/assessments` - authenticated benefit assessment
+- `POST /v1/ardoq/reports` - exact-name matches from the first page of Ardoq report definitions
+
+The Ardoq endpoint requires an Entra application token and the consumer's Ardoq
+token in `X-Ardoq-Token`. Deploy its Lambda separately using the manual
+`Deploy Ardoq development` workflow after the Ardoq infrastructure is ready.
 
 The assessment response wraps the provider result with a platform request ID:
 
