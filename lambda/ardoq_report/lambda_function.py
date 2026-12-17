@@ -104,6 +104,7 @@ def _configuration():
         parsed.scheme != "https"
         or not parsed.hostname
         or not re.fullmatch(r"[A-Za-z0-9.-]+", parsed.hostname)
+        or parsed.hostname.rstrip(".").lower() == "app.ardoq.com"
         or any(not 33 <= ord(character) <= 126 for character in url)
         or parsed.username is not None
         or parsed.password is not None
@@ -146,6 +147,13 @@ def _invalid_json_constant(_value):
     raise ValueError("Invalid JSON constant")
 
 
+def _parse_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Invalid JSON number")
+    return number
+
+
 def _fetch_reports(url, token, timeout, maximum):
     request = urllib.request.Request(
         url,
@@ -172,7 +180,7 @@ def _fetch_reports(url, token, timeout, maximum):
     if len(raw) > maximum:
         raise ProviderError(502, "provider_response_too_large", "Ardoq response is too large")
     try:
-        payload = json.loads(raw, parse_constant=_invalid_json_constant)
+        payload = json.loads(raw, parse_constant=_invalid_json_constant, parse_float=_parse_float)
     except (UnicodeDecodeError, ValueError) as error:
         raise ProviderError(502, "provider_invalid_response", "Ardoq returned an invalid response") from error
     if not isinstance(payload, dict) or not isinstance(payload.get("values"), list):
@@ -190,7 +198,7 @@ def _response(status, body, request_id):
             "x-correlation-id": request_id,
             "cache-control": "no-store",
         },
-        "body": json.dumps(body, separators=(",", ":")),
+        "body": json.dumps(body, separators=(",", ":"), allow_nan=False),
     }
 
 

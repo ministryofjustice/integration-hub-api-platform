@@ -130,7 +130,9 @@ class ArdoqReportTests(unittest.TestCase):
     def test_invalid_configuration_fails_closed(self):
         for config in [
             {"ENTRA_ALLOWED_CLIENT_IDS": "[]"}, {"ENTRA_REQUIRED_ROLE": "Other"},
-            {"ARDOQ_API_URL": "http://ardoq.example"}, {"DOWNSTREAM_TIMEOUT_SECONDS": "nan"},
+            {"ARDOQ_API_URL": "http://ardoq.example"},
+            {"ARDOQ_API_URL": "https://app.ardoq.com/api/v2/reports"},
+            {"DOWNSTREAM_TIMEOUT_SECONDS": "nan"},
             {"MAXIMUM_RESPONSE_BYTES": "5242881"},
         ]:
             with self.subTest(config=config), patch.dict(os.environ, config):
@@ -176,6 +178,8 @@ class ArdoqReportTests(unittest.TestCase):
         self.opener.open.return_value = provider_response({"values": "invalid"})
         self.assertEqual(502, api.lambda_handler(event(), None)["statusCode"])
         self.opener.open.return_value.read.return_value = b'{"values":[{"name":"Target report","value":NaN}]}'
+        self.assertEqual(502, api.lambda_handler(event(), None)["statusCode"])
+        self.opener.open.return_value.read.return_value = b'{"values":[{"name":"Target report","value":1e400}]}'
         self.assertEqual(502, api.lambda_handler(event(), None)["statusCode"])
 
     def test_response_byte_limit_applies_to_provider_and_lambda_envelope(self):
