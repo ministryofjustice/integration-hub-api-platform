@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: Integration Hub Benefit Checker API
+  title: Integration Hub API
   version: 0.1.0
-  description: Stable orchestration API for the downstream mock benefit checker.
+  description: Integration Hub APIs for benefit assessments and Ardoq reports.
 paths:
   /health:
     get:
@@ -15,6 +15,65 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+  /v1/ardoq/reports:
+    post:
+      operationId: findArdoqReports
+      description: Returns exact-name matches from the first page of Ardoq report definitions.
+      security:
+        - ardoqEntra: []
+          ardoqToken: []
+      parameters:
+        - in: header
+          name: x-correlation-id
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+            pattern: "^[A-Za-z0-9._:/-]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [filters]
+              properties:
+                filters:
+                  type: object
+                  additionalProperties: false
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 256
+      responses:
+        "200":
+          description: Matching report definitions; values is empty when there are no matches.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [values]
+                properties:
+                  values:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          description: API Gateway rejected the Entra access token.
+        "403":
+          $ref: "#/components/responses/Error"
+        "502":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "504":
+          $ref: "#/components/responses/Error"
   /v1/benefit-checks/assessments:
     post:
       operationId: createBenefitAssessment
@@ -55,6 +114,16 @@ paths:
           $ref: "#/components/responses/Error"
 components:
   securitySchemes:
+    ardoqEntra:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Entra application access token with IH.Ardoq.Access and an approved consumer client ID.
+    ardoqToken:
+      type: apiKey
+      in: header
+      name: X-Ardoq-Token
+      description: Consumer-owned Ardoq API token.
     bearerAuth:
       type: http
       scheme: bearer
